@@ -3367,8 +3367,10 @@ if [ $? -eq 0 ]; then
 	echo "hw/i386/acpi-build.c 文件只能处理一次！以前已经处理，本次不执行！"
 else
 	sed -i '/static void build_dbg_aml(Aml \*table)/,/ /s/{/{\n     return;\/\/do this once/g' hw/i386/acpi-build.c
-	sed -i '/create fw_cfg node/,/}/s/}/}*\//g' hw/i386/acpi-build.c
-	sed -i '/create fw_cfg node/,/}/s/{/\/*{/g' hw/i386/acpi-build.c
+	# The qemupatch section already removes the "create fw_cfg node" block.
+	# The reference sedPatch's old range seds would start at the remaining comment
+	# and comment out the FOLLOWING PCI scan block on QEMU 11.1.3, causing
+	# unmatched braces. Do not apply those two seds.
 	echo "hw/i386/acpi-build.c 文件处理完成（第一次处理，只处理一次）"
 fi
 sed -i 's/"QEMU/"'${brand}'/g' hw/i386/fw_cfg.c
