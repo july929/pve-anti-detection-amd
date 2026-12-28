@@ -17,8 +17,11 @@
 #
 # fw_cfg signatures and ACPI IDs stay stock: FW_CFG_SIGNATURE "QEMU",
 # FW_CFG_ACPI_DEVICE_ID "QEMU0002", ACPI device name "FWCF", and the stock
-# FW_CFG_DMA_SIGNATURE. Official OVMF and SeaBIOS work, as do previously built
-# OVMF images that used the stock values; no OVMF rebuild is required for fw_cfg.
+# FW_CFG_DMA_SIGNATURE. ICH9 LPC/SMBus/AHCI IDs and BDFs also stay stock.
+# The Q35 host bridge defaults to 0xDD66, matching Strong's QEMU/OVMF pair, so
+# SeaBIOS and Strong OVMF boot. Stock PVE OVMF expects 0x29C0; build QEMU with
+# PVE_Q35_HOST_ID=29C0 for it (the official OVMF package needs no rebuild).
+# No OVMF rebuild is needed when using Strong OVMF.
 # vars.sh is still reused for other identity values (VARS_FILE is supported).
 #
 # rtl8125.c is embedded below, so no external source files are required.
@@ -107,18 +110,17 @@ done
 
 # lspci -nn
 
-lpc_1022="790E"         # FCH LPC Bridge
-smbus_1022="790B"       # FCH SMBus Controller
 hdaudio_1022="1637"     # Renoir HD Audio Controller
 hdaname_1022="Renoir HD Audio Controller"
-sata_1022="7901"        # FCH SATA Controller [AHCI mode]
 rootport_1022="1448"    # Renoir Device 24: Function 0
 xhci_1022="7914"        # FCH USB XHCI Controller
 hostbridge_1022="1630"  # Renoir/Cezanne Root Complex
-pcibridge_1022="1633"   # Renoir PCIe GPP Bridge
 
-# Kept only so vars.sh still records both edk2bridge values.
-pcibridge_8086="1901"   # 6th-10th Gen Core Processor PCIe Controller (x16)
+# Q35 host bridge device ID seen by the firmware. Strong's QEMU/OVMF pair uses
+# 0xDD66; stock PVE OVMF expects 0x29C0. Set PVE_Q35_HOST_ID=29C0 when building
+# QEMU for stock OVMF (the official OVMF package needs no rebuild). ICH9
+# LPC/SMBus/AHCI IDs and BDFs stay stock so SeaBIOS and OVMF can initialize them.
+q35_host_id="${PVE_Q35_HOST_ID:-DD66}"
 
 
 acpi_tables=(
@@ -330,8 +332,8 @@ if [[ ! -f vars.sh ]]; then
   echo "virtio=\"$virtio\""                  >> vars.sh
   echo "cpu=\"$cpu\""                        >> vars.sh
   echo "fwcfg=\"$fwcfg\""                    >> vars.sh
-  echo "edk2bridge_1022=\"$pcibridge_1022\"" >> vars.sh
-  echo "edk2bridge_8086=\"$pcibridge_8086\"" >> vars.sh
+  echo "edk2bridge_1022=\"$q35_host_id\"" >> vars.sh
+  echo "edk2bridge_8086=\"$q35_host_id\"" >> vars.sh
 else
   echo -e "$(pwd)/\e[1mvars.sh\e[0m found."
   source vars.sh
@@ -341,8 +343,8 @@ else
   echo "virtio=\"$virtio\""                  >> vars.sh
   echo "cpu=\"$cpu\""                        >> vars.sh
   echo "fwcfg=\"$fwcfg\""                    >> vars.sh
-  echo "edk2bridge_1022=\"$pcibridge_1022\"" >> vars.sh
-  echo "edk2bridge_8086=\"$pcibridge_8086\"" >> vars.sh
+  echo "edk2bridge_1022=\"$q35_host_id\"" >> vars.sh
+  echo "edk2bridge_8086=\"$q35_host_id\"" >> vars.sh
 fi
 
               file_vhdx_c="${QEMU_SRC}/block/vhdx.c"
@@ -2090,24 +2092,6 @@ sed -i "$file_acpibuild_c" -Ee "s/aml_string\(\"GPE0 resources\"\)\)\);/aml_int(
 sed -i "$file_acpibuild_c" -e  '/create fw_cfg node, unconditionally/{n;N;N;N;N;d;}'
 sed -i "$file_acpibuild_c" -e  '/Windows ACPI Emulated Devices Table/{n;n;n;n;n;n;N;N;N;N;N;N;N;N;N;N;N;N;N;N;N;N;N;d;}'
 sed -i "$file_acpibuild_c" -e  '/x86ms->oem_id, x86ms->oem_table_id, &pcms->cxl_devices_state);/{n;n;N;N;d;}'
-  echo "for (i = 0; i < 0x18; i++) {                      -> for (i = 0; i < 0x14; i++) {"
-  sed -i "$file_acpibuild_c" -Ee "s/for \(i = 0; i < 0x18; i\+\+\) \{/for (i = 0; i < 0x14; i++) {/"
-  echo "            append_q35_prt_entry(pkg, i, name);"
-  echo "            v v v v v v v v v v v v v v v v v v"
-  echo "    }"
-  echo "    name[3] = 'A';"
-  echo "    append_q35_prt_entry(pkg, 0x14, name);"
-  echo "    for (i = 0x15; i < 0x18; i++) {"
-  echo "        name[3] = 'E' + (i & 0x3);"
-  echo "        append_q35_prt_entry(pkg, i, name);"
-  sed -i "$file_acpibuild_c" -Ee "/            append_q35_prt_entry\(pkg, i, name\);/a\    }\n\
-\n\
-    name[3] = 'A';\n\
-    append_q35_prt_entry(pkg, 0x14, name);\n\
-\n\
-    for (i = 0x15; i < 0x18; i++) {\n\
-        name[3] = 'E' + (i & 0x3);\n\
-        append_q35_prt_entry(pkg, i, name);"
 echo "aml_int(0)); /* PM1a_CNT.SLP_TYP */               -> aml_int(7)); /* PM1a_CNT.SLP_TYP */"
 sed -i "$file_acpibuild_c" -Ee "s/aml_int\(0\)\); \/\* PM1a_CNT.SLP_TYP \*\//aml_int(7)); \/* PM1a_CNT.SLP_TYP *\//"
 
@@ -2149,10 +2133,8 @@ sed -i "$file_pcq35_c" -Ee "s/smbios_memory_device_size = 16/smbios_memory_devic
 # file to the PVE package, which this script does not do.
 
 echo "  $file_smbusich9_c"
-echo "PCI_VENDOR_ID_INTEL;                              -> 0x1022;"
-echo "PCI_DEVICE_ID_INTEL_ICH9_6;                       -> 0x790B;  // FCH SMBus Controller"
-sed -i "$file_smbusich9_c" -Ee "s/PCI_VENDOR_ID_INTEL;/0x1022;/"
-sed -i "$file_smbusich9_c" -Ee "s/PCI_DEVICE_ID_INTEL_ICH9_6;/0x$smbus_1022;/"
+# Keep the stock 8086:2930 ID. SeaBIOS finds the ICH9 SMBus only through this
+# ID; changing it to an FCH ID makes SeaBIOS skip SMBus setup.
 get_new_string_57
 echo "ICH9 SMBUS Bridge                                 -> $prefix$suffix SMBus"
 sed -i "$file_smbusich9_c" -Ee "s/ICH9 SMBUS Bridge/$prefix$suffix SMBus/"
@@ -2177,10 +2159,8 @@ sed -i "$file_ide_core_c" -Ee "s/QEMU MICRODRIVE/$new_ide_cfata_model/"
 sed -i "$file_ide_core_c" -Ee "s/QEMU HARDDISK/$new_default_model/"
 
 echo "  $file_ich_c"
-echo "PCI_VENDOR_ID_INTEL;                              -> 0x1022;"
-echo "PCI_DEVICE_ID_INTEL_82801IR;                      -> 0x7901;  // FCH SATA Controller [AHCI mode]"
-sed -i "$file_ich_c" -Ee "s/PCI_VENDOR_ID_INTEL;/0x1022;/"
-sed -i "$file_ich_c" -Ee "s/PCI_DEVICE_ID_INTEL_82801IR;/0x$sata_1022;/"
+# Keep the stock 8086:2922 ID. Firmware binds the AHCI controller by class;
+# changing the ID is not needed for the AHCI/IDE devices to be visible.
 
 echo "  $file_adbkbd_c"
 get_new_string_57
@@ -2241,20 +2221,15 @@ sed -i "$file_piix_c" -Ee "s/.S08./.${path}08./"
 echo "  $file_lpcich9_c"
 #echo ".SF8.                                             -> .${path}F8."
 #sed -i "$file_lpcich9_c" -Ee "s/.SF8./.${path}F8./"
-echo ".SF8.                                             -> .LPCB."
+# get_pci_name() names slot 31 function 0 "${path}F8" (the LPCB/SBUS special
+# cases in get_pci_name() only applied to the old relocated layout), so keep
+# the ACPI PIRQ field path consistent with that stock-layout device name.
+echo ".SF8.                                             -> .${path}F8."
 echo "ICH9 LPC bridge                                   -> LPC Bridge"
-sed -i "$file_lpcich9_c" -Ee "s/.SF8./.LPCB./"
+sed -i "$file_lpcich9_c" -Ee "s/.SF8./.${path}F8./"
 sed -i "$file_lpcich9_c" -Ee "s/ICH9 LPC bridge/LPC Bridge/"
-echo "PCI_VENDOR_ID_INTEL;                              -> 0x1022;"
-echo "PCI_DEVICE_ID_INTEL_ICH9_8;                       -> 0x790E;  // FCH LPC Bridge"
-sed -i "$file_lpcich9_c" -Ee "s/PCI_VENDOR_ID_INTEL;/0x1022;/"
-sed -i "$file_lpcich9_c" -Ee "s/PCI_DEVICE_ID_INTEL_ICH9_8;/0x$lpc_1022;/"
-echo "        if (slot == 31) ich9_cc_update_ir(lpc->irr[20], pci_get_word(lpc->chip_config + *offset));"
-echo "        else"
-echo "        ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^"
-echo "        ich9_cc_update_ir(lpc->irr[slot],"
-sed -i "$file_lpcich9_c" -Ee "/        ich9_cc_update_ir\(lpc->irr\[slot\],/i\        if (slot == 31) ich9_cc_update_ir(lpc->irr[20], pci_get_word(lpc->chip_config + *offset));\n\
-        else"
+# Keep the stock 8086:2918 ID. SeaBIOS matches the ICH9 LPC by this ID and
+# only then programs PIRQ routing, RCBA/PMBASE and SMM.
 
 echo "  $file_ivshmempci_c"
 echo "VENDOR_ID_IVSHMEM   PCI_VENDOR_ID_REDHAT_QUMRANET -> VENDOR_ID_IVSHMEM   0x1022"
@@ -3095,27 +3070,14 @@ echo "  $file_pci_h"
 echo "VirtIO IDs: keeping stock vendor/subvendor 0x1af4 and VIRTIO_10_BASE 0x1040"
 
 echo "  $file_pciids_h"
-echo "PCI_DEVICE_ID_INTEL_P35_MCH      0x29c0           -> PCI_DEVICE_ID_INTEL_P35_MCH      0x$pcibridge_1022"
-sed -i "$file_pciids_h" -Ee "s/PCI_DEVICE_ID_INTEL_P35_MCH      0x29c0/PCI_DEVICE_ID_INTEL_P35_MCH      0x$pcibridge_1022/"
+echo "PCI_DEVICE_ID_INTEL_P35_MCH      0x29c0           -> PCI_DEVICE_ID_INTEL_P35_MCH      0x$q35_host_id"
+sed -i "$file_pciids_h" -Ee "s/PCI_DEVICE_ID_INTEL_P35_MCH      0x29c0/PCI_DEVICE_ID_INTEL_P35_MCH      0x$q35_host_id/"
 echo "VMWARE             0x15ad                         -> VMWARE             0x1022"
 sed -i "$file_pciids_h" -Ee "s/VMWARE             0x15ad/VMWARE             0x1022/"
 
-echo "  $file_ich9_h"
-echo "ICH9_LPC_DEV                            31        -> ICH9_LPC_DEV                            20"
-echo "ICH9_LPC_FUNC                           0         -> ICH9_LPC_FUNC                           3"
-echo "ICH9_SMB_DEV                            31        -> ICH9_SMB_DEV                            20"
-echo "ICH9_SMB_FUNC                           3         -> ICH9_SMB_FUNC                           0"
-sed -i "$file_ich9_h" -Ee "s/ICH9_LPC_DEV                            31/ICH9_LPC_DEV                            20/"
-sed -i "$file_ich9_h" -Ee "s/ICH9_LPC_FUNC                           0/ICH9_LPC_FUNC                           3/"
-sed -i "$file_ich9_h" -Ee "s/ICH9_SMB_DEV                            31/ICH9_SMB_DEV                            20/"
-sed -i "$file_ich9_h" -Ee "s/ICH9_SMB_FUNC                           3/ICH9_SMB_FUNC                           0/"
-# Move the built-in SATA function to device 20 too. Otherwise device 31 has
-# only function 2 and firmware will not scan it (function 0 is absent), so
-# the built-in AHCI BARs stay unmapped and PVE IDE devices are invisible.
-echo "ICH9_SATA1_DEV                          31 -> ICH9_SATA1_DEV                          20"
-echo "ICH9_SATA1_FUNC                         2 -> ICH9_SATA1_FUNC                         1"
-sed -i "$file_ich9_h" -Ee "s/ICH9_SATA1_DEV                          31/ICH9_SATA1_DEV                          20/"
-sed -i "$file_ich9_h" -Ee "s/ICH9_SATA1_FUNC                         2/ICH9_SATA1_FUNC                         1/"
+# Keep the ICH9 LPC/SMBus/AHCI at the stock 31:0 / 31:3 / 31:2 BDFs.
+# Stock SeaBIOS and both stock and Strong OVMF rely on this layout; the
+# old FCH relocation made SeaBIOS skip the ICH9 LPC/SMBus and broke boot.
 
 echo "  $file_qemufwcfg_h"
 # Keep FW_CFG_ACPI_DEVICE_ID ("QEMU0002") and FW_CFG_DMA_SIGNATURE stock.
@@ -3379,6 +3341,7 @@ echo "结束sed工作"
 echo
 echo "QEMU source patch applied to: $QEMU_SRC"
 echo "VirtIO IDs remain stock (1af4:1040+, GPU 1af4:1050) for viogpudo/vioscsi/viostor."
-echo "fw_cfg signatures/IDs remain stock; official OVMF/SeaBIOS and stock-signature OVMF images are supported."
+echo "fw_cfg signatures/IDs and ICH9 IDs/BDFs remain stock; Q35 host bridge is 0x${q35_host_id}."
+echo "SeaBIOS and Strong OVMF boot by default; stock PVE OVMF needs PVE_Q35_HOST_ID=29C0 in the QEMU build."
 echo "No package was built and no host SMBIOS/ACPI artifacts were generated by this script."
 echo "NOTE: do not overwrite hw/smbios/smbios.c or smbios.h with the reference project's static overlay after patching."
