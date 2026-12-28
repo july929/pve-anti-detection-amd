@@ -4,8 +4,8 @@ ls
 df -h
 git clone git://git.proxmox.com/git/pve-qemu.git
 cd pve-qemu
-# pve9 11.1.1-1
-git reset --hard fa71af3c796c51f68679fa835eeeff2e7094e5e5
+# pve9 11.1.3-4
+git reset --hard 242e15da9cbdf3e5b64f0ea9a4719dca99a0f2c3
 # pve9 11.0.0-4
 #git reset --hard f72b7ffaa3d401e09dd03fdea968d6b23c339555
 sudo apt install devscripts -y
@@ -15,13 +15,13 @@ git submodule update --init --recursive
 #cd qemu
 #patch -p1 < ACPI-SMBIOS.patch
 #cd ..
-cp ../sedPatch-pve-qemu-kvm11-anti-dection.sh qemu/
+cp ../sedPatch-pve-qemu-kvm11-anti-dection-amd.sh qemu/
 cd qemu
 meson subprojects download
-chmod +x sedPatch-pve-qemu-kvm11-anti-dection.sh
-bash sedPatch-pve-qemu-kvm11-anti-dection.sh
-cp ../../smbios.h include/hw/firmware/smbios.h
-cp ../../smbios.c hw/smbios/smbios.c
+chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
+bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
+#cp ../../smbios.h include/hw/firmware/smbios.h
+#cp ../../smbios.c hw/smbios/smbios.c
 cp ../../bootsplash.jpg pc-bios/bootsplash.jpg # modify seabios bootsplash.jpg
 sed -i "s/vgabios.bin/vgabios.bin',\n\t'bootsplash.jpg/g" pc-bios/meson.build # modify seabios bootsplash.jpg
 sed -i 's/current_machine->boot_config.splash;/"\/usr\/share\/kvm\/bootsplash.jpg";/g' hw/nvram/fw_cfg.c # modify seabios bootsplash.jpg
