@@ -20,11 +20,7 @@ cd qemu
 meson subprojects download
 chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
-# 在现有品牌替换之后叠加 ACPI/PCI 身份修正（QEMU 11.1.1）。
-# 补丁会清理 VMAware 2.8.x 的 DRAC/PNP0A06/PRTP/PRTA/IQST/HPET/_S5 等
-# ACPI 指纹，并把 Red Hat/QEMU PCI ID 和 ICH9 北桥厂商改为 AMD 风格。
 patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
-    echo "qemu-acpi-pci-hardening.patch 应用失败；请确认 pve-qemu 的 qemu 子模块仍为 11.1.1" >&2
     exit 1
 }
 cp ../../smbios.h include/hw/firmware/smbios.h
