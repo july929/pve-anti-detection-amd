@@ -33,12 +33,14 @@
 #
 # Requirements: bash, GNU sed, dmidecode, hexdump, shuf.
 # Host extraction uses /sys/firmware/dmi and /sys/firmware/acpi/tables.
+# In CI containers those files are often absent. The script then uses safe AMD
+# fallbacks (or skips host-only edits), so the generated QEMU still compiles.
 #
 # NOTE: If your build wrapper copies its own hw/smbios/smbios.c or smbios.h
 # AFTER this script, it will overwrite the CPU/SMBIOS changes from qemupatch.
 # Do not copy those overlay files when using this merged script.
-# The reference AMD project's build script also checks out pve-qemu 11.1.1-1;
-# this patch targets the 11.1.3-4 baseline used by qemupatch-amd.sh.
+# If your build wrapper pins an older pve-qemu commit (the reference project used
+# 11.1.1-1), update it to the 11.1.3-4 baseline targeted by this script.
 
 if [ "$EUID" != 0 ]; then
     command -v faillock >/dev/null 2>&1 && faillock --reset
@@ -297,6 +299,23 @@ get_type_4_data() {
   t4_current_speed="${data:46:2}${data:44:2}"
   t4_processor_upgrade="${data:50:2}"
   t4_processor_characteristics="${data:78:2}${data:76:2}"
+
+  # CI containers often have no /sys/firmware/dmi. Keep generated C valid and
+  # use plausible Ryzen fallbacks; the per-CPU g_type4_* values still win.
+  local t4_digits="${t4_processor_family}${t4_external_clock}${t4_max_speed}${t4_current_speed}${t4_processor_upgrade}${t4_processor_characteristics}"
+  if [[ ${#t4_processor_family} -ne 2 || ${#t4_external_clock} -ne 4 ||
+        ${#t4_max_speed} -ne 4 || ${#t4_current_speed} -ne 4 ||
+        ${#t4_processor_upgrade} -ne 2 || ${#t4_processor_characteristics} -ne 4 ||
+        "$t4_digits" == *[!0-9A-Fa-f]* ]]; then
+    echo "WARNING: host DMI Type 4 unavailable; using safe AMD fallback values for SMBIOS Type 4" >&2
+    t4_processor_family="6B"
+    t4_voltage="34"
+    t4_external_clock="0064"
+    t4_max_speed="125C"
+    t4_current_speed="0E10"
+    t4_processor_upgrade="31"
+    t4_processor_characteristics="0004"
+  fi
 }
 
 if [[ ! -f vars.sh ]]; then
@@ -1750,6 +1769,10 @@ IFS=':'
 cpu_name=( $(cat /proc/cpuinfo | grep 'model name' | uniq) )
 cpu_name="${cpu_name[1]}"
 unset IFS
+if [[ -z "$cpu_name" || "$cpu_name" != *AMD* ]]; then
+  echo "WARNING: host CPU model name unavailable/not AMD; using a Ryzen fallback for the q35 description" >&2
+  cpu_name=" AMD Ryzen 7 5800 8-Core Processor"
+fi
 
 echo "  $file_vhostusergpu_c"
 echo "QEMU vhost-user-gpu                               -> AMD Radeon(TM) Graphics"
@@ -1758,6 +1781,10 @@ sed -i "$file_vhostusergpu_c" -Ee "s/QEMU vhost-user-gpu/AMD Radeon(TM) Graphics
 echo "  $file_amlbuild_c"
 chassis_type=$(sudo dmidecode --string chassis-type)
 #chassis_type="Desktop"
+if [[ -z "$chassis_type" ]]; then
+  echo "WARNING: host chassis type unavailable; defaulting to Desktop" >&2
+  chassis_type="Desktop"
+fi
 if [[ "$chassis_type" == "Desktop" ]]; then
   pm_type="1"
 else
@@ -1785,6 +1812,10 @@ get_le_hex() {
 get_dsdt_data() {
   local hex_data=$(sudo hexdump -v -n 36 -e '1/1 "%02X "' "/sys/firmware/acpi/tables/DSDT")
   bytes=($hex_data)
+  if [[ ${#bytes[@]} -lt 36 ]]; then
+    echo "WARNING: host DSDT unavailable; leaving stock ACPI table header fields" >&2
+    return 1
+  fi
 
   get_ascii() {
     local offset=$1
@@ -1809,15 +1840,20 @@ get_dsdt_data() {
   dsdt_asl_rev=$(get_le_hex 32 4)
 }
 
-get_dsdt_data
+have_dsdt=0
+if get_dsdt_data; then
+  have_dsdt=1
+fi
 
 echo "  $file_acpi_core_c"
+if [[ "$have_dsdt" == "1" ]]; then
 echo "\"QEMU\0\0\0\0\1\0\"                                -> \"$dsdt_sig\0\0\0\0\" \"\x$dsdt_rev\" \"\0\""
 sed -i "$file_acpi_core_c" -Ee "s/\"QEMU\\\\0\\\\0\\\\0\\\\0\\\\1\\\\0\"/\"$dsdt_sig\\\\0\\\\0\\\\0\\\\0\" \"\\\\x$dsdt_rev\" \"\\\\0\"            /"
 echo "\"QEMUQEQEMUQEMU\1\0\0\0\"                          -> \"$dsdt_oem_id$dsdt_oem_table\" \"\x${dsdt_oem_rev:6:2}\" \"\x${dsdt_oem_rev:4:2}\" \"\x${dsdt_oem_rev:2:2}\" \"\x${dsdt_oem_rev:0:2}\""
 sed -i "$file_acpi_core_c" -Ee "s/\"QEMUQEQEMUQEMU\\\\1\\\\0\\\\0\\\\0\"/\"$dsdt_oem_id$dsdt_oem_table\" \"\\\\x${dsdt_oem_rev:6:2}\" \"\\\\x${dsdt_oem_rev:4:2}\" \"\\\\x${dsdt_oem_rev:2:2}\" \"\\\\x${dsdt_oem_rev:0:2}\"/"
 echo "\"QEMU\1\0\0\0\"                                    -> \"$dsdt_asl_id\" \"\x${dsdt_asl_rev:6:2}\" \"\x${dsdt_asl_rev:4:2}\" \"\x${dsdt_asl_rev:2:2}\" \"\x${dsdt_asl_rev:0:2}\""
 sed -i "$file_acpi_core_c" -Ee "s/\"QEMU\\\\1\\\\0\\\\0\\\\0\"/\"$dsdt_asl_id\" \"\\\\x${dsdt_asl_rev:6:2}\" \"\\\\x${dsdt_asl_rev:4:2}\" \"\\\\x${dsdt_asl_rev:2:2}\" \"\\\\x${dsdt_asl_rev:0:2}\"/"
+fi
 echo "case 0: /* soft power off */                      -> case 7: /* soft power off */"
 echo "qemu_system_suspend_request();                    -> warn_report(\"qemu_system_suspend_request\");"
 sed -i "$file_acpi_core_c" -Ee "s/case 0: \/\* soft power off \*\//case 7: \/* soft power off *\//"
@@ -1949,20 +1985,29 @@ sed -i "$file_edidgenerate_c" -Ee "s/edid\[17\] = 2014 - 1990/edid\[17\] = $year
 get_fadt_data() {
   local hex_data=$(sudo hexdump -v -n 100 -e '1/1 "%02X "' "/sys/firmware/acpi/tables/FACP")
   bytes=($hex_data)
+  if [[ ${#bytes[@]} -lt 100 ]]; then
+    echo "WARNING: host FADT unavailable; leaving stock FADT PLVL defaults" >&2
+    return 1
+  fi
 
   fadt_plvl2_lat=$(get_le_hex 96 2)
   fadt_plvl3_lat=$(get_le_hex 98 2)
 }
 
-get_fadt_data
+have_fadt=0
+if get_fadt_data; then
+  have_fadt=1
+fi
 
 echo "  $file_acpibuild_c"
 echo ".rev = 3,                                         -> .rev = 4,"
+sed -i "$file_acpibuild_c" -Ee "s/.rev = 3,/.rev = 4,/"
+if [[ "$have_fadt" == "1" ]]; then
 echo ".plvl2_lat = 0xfff                                -> .plvl2_lat = 0x$fadt_plvl2_lat"
 echo ".plvl3_lat = 0xfff                                -> .plvl3_lat = 0x$fadt_plvl3_lat"
-sed -i "$file_acpibuild_c" -Ee "s/.rev = 3,/.rev = 4,/"
 sed -i "$file_acpibuild_c" -Ee "s/.plvl2_lat = 0xfff/.plvl2_lat = 0x$fadt_plvl2_lat/"
 sed -i "$file_acpibuild_c" -Ee "s/.plvl3_lat = 0xfff/.plvl3_lat = 0x$fadt_plvl3_lat/"
+fi
 echo "static void build_timr_aml(Aml *table)"
 echo "^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^"
 echo "static void build_hpet_aml(Aml *table)"
@@ -2937,11 +2982,13 @@ echo "desc = \"QEMU U2F passthrough key\"                 -> desc = \"$prefix$su
 sed -i "$file_u2fpassthru_c" -Ee "s/desc = \"QEMU U2F passthrough key\"/desc = \"$prefix$suffix U2F passthrough key\"/"
 
 echo "  $file_amlbuild_h"
+if [[ "$have_dsdt" == "1" ]]; then
 echo "APPNAME6 \"BOCHS \"                                 -> APPNAME6 \"$dsdt_oem_id\""
 echo "APPNAME8 \"BXPC    \"                               -> APPNAME8 \"$dsdt_oem_table\""
 sed -i "$file_amlbuild_h" -Ee "s/APPNAME6 \"BOCHS \"/APPNAME6 \"$dsdt_oem_id\"/"
 sed -i "$file_amlbuild_h" -Ee "s/APPNAME8 \"BXPC    \"/APPNAME8 \"$dsdt_oem_table\"/"
 
+fi
 echo "  $file_pchotplug_h"
 echo "ICH9_CPU_HOTPLUG_IO_BASE 0x0CD8                   -> ICH9_CPU_HOTPLUG_IO_BASE 0x$( printf '%X' $cpu )"
 sed -i "$file_pchotplug_h" -Ee "s/ICH9_CPU_HOTPLUG_IO_BASE 0x0CD8/ICH9_CPU_HOTPLUG_IO_BASE 0x$( printf '%X' $cpu )/"
@@ -3211,7 +3258,11 @@ echo "x-hv-max-vps default -1                        -> 2048"
 sed -i "$file_cpu_c" -Ee "s/DEFINE_PROP_INT32\(\"x-hv-max-vps\", X86CPU, hv_max_vps, -1\)/DEFINE_PROP_INT32(\"x-hv-max-vps\", X86CPU, hv_max_vps, 2048)/"
 
 echo "  $file_cpu_h"
-mce_count=$(ls /sys/devices/system/machinecheck/machinecheck0/bank* | wc -l)
+mce_count=$(ls /sys/devices/system/machinecheck/machinecheck0/bank* 2>/dev/null | wc -l)
+if [[ -z "$mce_count" || "$mce_count" -eq 0 ]]; then
+  echo "WARNING: host MCE bank count unavailable; using 10" >&2
+  mce_count=10
+fi
 echo "MCE_BANKS_DEF   10                                -> MCE_BANKS_DEF   $mce_count"
 sed -i "$file_cpu_h" -Ee "s/MCE_BANKS_DEF   10/MCE_BANKS_DEF   $mce_count/"
 
