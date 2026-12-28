@@ -345,7 +345,7 @@ index d38151a97..699cd5a3c 100644
      dc->desc = "Intel HD Audio Controller (ich9)";
  }
 diff --git a/hw/i386/acpi-build.c b/hw/i386/acpi-build.c
-index db66c55e5..a3c77f302 100644
+index db66c55e5..678a4fbd3 100644
 --- a/hw/i386/acpi-build.c
 +++ b/hw/i386/acpi-build.c
 @@ -423,7 +423,7 @@ static void build_hpet_aml(Aml *table)
@@ -357,7 +357,48 @@ index db66c55e5..a3c77f302 100644
      {
          aml_append(if_ctx, aml_return(zero));
      }
-@@ -516,7 +516,7 @@ static Aml *build_link_dev(const char *name, uint8_t uid, Aml *reg)
+@@ -475,48 +475,13 @@ static Aml *build_vmbus_device_aml(VMBusBridge *vmbus_bridge)
+     return dev;
+ }
+ 
+-static void build_dbg_aml(Aml *table)
+-{
+-     return;//do this once
+-    Aml *field;
+-    Aml *method;
+-    Aml *while_ctx;
+-    Aml *scope = aml_scope("\\");
+-    Aml *buf = aml_local(0);
+-    Aml *len = aml_local(1);
+-    Aml *idx = aml_local(2);
+-
+-    aml_append(scope,
+-       aml_operation_region("DBG", AML_SYSTEM_IO, aml_int(0x0402), 0x01));
+-    field = aml_field("DBG", AML_BYTE_ACC, AML_NOLOCK, AML_PRESERVE);
+-    aml_append(field, aml_named_field("DBGB", 8));
+-    aml_append(scope, field);
+-
+-    method = aml_method("DBUG", 1, AML_NOTSERIALIZED);
+-
+-    aml_append(method, aml_to_hexstring(aml_arg(0), buf));
+-    aml_append(method, aml_to_buffer(buf, buf));
+-    aml_append(method, aml_subtract(aml_sizeof(buf), aml_int(1), len));
+-    aml_append(method, aml_store(aml_int(0), idx));
+-
+-    while_ctx = aml_while(aml_lless(idx, len));
+-    aml_append(while_ctx,
+-        aml_store(aml_derefof(aml_index(buf, idx)), aml_name("DBGB")));
+-    aml_append(while_ctx, aml_increment(idx));
+-    aml_append(method, while_ctx);
+-
+-    aml_append(method, aml_store(aml_int(0x0A), aml_name("DBGB")));
+-    aml_append(scope, method);
+-
+-    aml_append(table, scope);
+-}
+ 
+ static Aml *build_link_dev(const char *name, uint8_t uid, Aml *reg)
+ {
      Aml *dev;
      Aml *crs;
      Aml *method;
@@ -366,7 +407,7 @@ index db66c55e5..a3c77f302 100644
  
      dev = aml_device("%s", name);
      aml_append(dev, aml_name_decl("_HID", aml_eisaid("PNP0C0F")));
-@@ -528,7 +528,7 @@ static Aml *build_link_dev(const char *name, uint8_t uid, Aml *reg)
+@@ -528,7 +493,7 @@ static Aml *build_link_dev(const char *name, uint8_t uid, Aml *reg)
      aml_append(dev, aml_name_decl("_PRS", crs));
  
      method = aml_method("_STA", 0, AML_NOTSERIALIZED);
@@ -375,7 +416,7 @@ index db66c55e5..a3c77f302 100644
      aml_append(dev, method);
  
      method = aml_method("_DIS", 0, AML_NOTSERIALIZED);
-@@ -536,12 +536,12 @@ static Aml *build_link_dev(const char *name, uint8_t uid, Aml *reg)
+@@ -536,12 +501,12 @@ static Aml *build_link_dev(const char *name, uint8_t uid, Aml *reg)
      aml_append(dev, method);
  
      method = aml_method("_CRS", 0, AML_NOTSERIALIZED);
@@ -391,7 +432,7 @@ index db66c55e5..a3c77f302 100644
      aml_append(dev, method);
  
      return dev;
-@@ -570,9 +570,11 @@ static Aml *build_gsi_link_dev(const char *name, uint8_t uid, uint8_t gsi)
+@@ -570,9 +535,11 @@ static Aml *build_gsi_link_dev(const char *name, uint8_t uid, uint8_t gsi)
       * _DIS can be no-op because the interrupt cannot be disabled.
       */
      method = aml_method("_DIS", 0, AML_NOTSERIALIZED);
@@ -403,7 +444,7 @@ index db66c55e5..a3c77f302 100644
      aml_append(dev, method);
  
      return dev;
-@@ -583,28 +585,28 @@ static Aml *build_iqcr_method(bool is_piix4)
+@@ -583,28 +550,28 @@ static Aml *build_iqcr_method(bool is_piix4)
  {
      Aml *if_ctx;
      uint32_t irqs;
@@ -438,7 +479,7 @@ index db66c55e5..a3c77f302 100644
      return method;
  }
  
-@@ -612,7 +614,7 @@ static Aml *build_iqcr_method(bool is_piix4)
+@@ -612,7 +579,7 @@ static Aml *build_iqcr_method(bool is_piix4)
  static Aml *build_irq_status_method(void)
  {
      Aml *if_ctx;
@@ -447,7 +488,7 @@ index db66c55e5..a3c77f302 100644
  
      if_ctx = aml_if(aml_and(aml_int(0x80), aml_arg(0), NULL));
      aml_append(if_ctx, aml_return(aml_int(0x09)));
-@@ -749,9 +751,9 @@ static void build_q35_pci0_int(Aml *table)
+@@ -749,9 +716,9 @@ static void build_q35_pci0_int(Aml *table)
      aml_append(table, method);
  
      aml_append(pci0_scope,
@@ -459,7 +500,7 @@ index db66c55e5..a3c77f302 100644
  
      method = aml_method("_PRT", 0, AML_NOTSERIALIZED);
      {
-@@ -763,10 +765,10 @@ static void build_q35_pci0_int(Aml *table)
+@@ -763,10 +730,10 @@ static void build_q35_pci0_int(Aml *table)
          /* Note: we provide the same info as the PCI routing
             table of the Bochs BIOS */
          if_ctx = aml_if(aml_equal(aml_name("PICF"), aml_int(0)));
@@ -472,7 +513,7 @@ index db66c55e5..a3c77f302 100644
          aml_append(method, else_ctx);
      }
      aml_append(pci0_scope, method);
-@@ -784,14 +786,14 @@ static void build_q35_pci0_int(Aml *table)
+@@ -784,14 +751,14 @@ static void build_q35_pci0_int(Aml *table)
      aml_append(sb_scope, build_link_dev("LNKG", 6, aml_name("PRQG")));
      aml_append(sb_scope, build_link_dev("LNKH", 7, aml_name("PRQH")));
  
@@ -495,7 +536,7 @@ index db66c55e5..a3c77f302 100644
  
      aml_append(table, sb_scope);
  }
-@@ -802,7 +804,7 @@ static Aml *build_q35_dram_controller(const AcpiMcfgInfo *mcfg)
+@@ -802,7 +769,7 @@ static Aml *build_q35_dram_controller(const AcpiMcfgInfo *mcfg)
      Aml *resource_template;
  
      /* DRAM controller */
@@ -504,7 +545,15 @@ index db66c55e5..a3c77f302 100644
      aml_append(dev, aml_name_decl("_HID", aml_string("PNP0C01")));
  
      resource_template = aml_resource_template();
-@@ -886,7 +888,6 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+@@ -869,7 +836,6 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+     X86MachineState *x86ms = X86_MACHINE(machine);
+     AcpiMcfgInfo mcfg;
+     bool mcfg_valid = !!acpi_get_mcfg(&mcfg);
+-    uint32_t nr_mem = machine->ram_slots;
+     int root_bus_limit = 0xFF;
+     PCIBus *bus = NULL;
+ #ifdef CONFIG_TPM
+@@ -886,7 +852,6 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
      acpi_table_begin(&table, table_data);
      dsdt = init_aml_allocator();
  
@@ -512,7 +561,7 @@ index db66c55e5..a3c77f302 100644
      if (i440fx) {
          sb_scope = aml_scope("_SB");
          aml_append(sb_scope, aml_name_decl("OSYS", aml_int(0x03E8)));
-@@ -935,7 +936,7 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+@@ -935,7 +900,7 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
              /* reserve SMI block resources, IO ports 0xB2, 0xB3 */
              dev = aml_device("PCI0.SMI0");
              aml_append(dev, aml_name_decl("_HID", aml_eisaid("PNP0A06")));
@@ -521,7 +570,7 @@ index db66c55e5..a3c77f302 100644
              crs = aml_resource_template();
              aml_append(crs,
                  aml_io(
-@@ -976,7 +977,11 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+@@ -976,7 +941,11 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
  
      scope =  aml_scope("_GPE");
      {
@@ -534,7 +583,7 @@ index db66c55e5..a3c77f302 100644
          if (machine->nvdimms_state->is_enabled) {
              method = aml_method("_E04", 0, AML_NOTSERIALIZED);
              aml_append(method, aml_notify(aml_name("\\_SB.NVDR"),
-@@ -997,12 +1002,6 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+@@ -997,12 +966,6 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
                         AML_SYSTEM_IO);
      }
  
@@ -547,7 +596,7 @@ index db66c55e5..a3c77f302 100644
      crs_range_set_init(&crs_range_set);
      bus = PC_MACHINE(machine)->pcibus;
      if (bus) {
-@@ -1152,9 +1151,9 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+@@ -1152,9 +1115,9 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
      aml_append(scope, aml_name_decl("_CRS", crs));
  
      /* reserve GPE0 block resources */
@@ -559,7 +608,7 @@ index db66c55e5..a3c77f302 100644
      /* device present, functioning, decoding, not shown in UI */
      aml_append(dev, aml_name_decl("_STA", aml_int(0xB)));
      crs = aml_resource_template();
-@@ -1199,11 +1198,9 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
+@@ -1199,11 +1162,9 @@ build_dsdt(GArray *table_data, BIOSLinker *linker,
          aml_append(scope, aml_name_decl("_S4", pkg));
      }
  
@@ -572,7 +621,39 @@ index db66c55e5..a3c77f302 100644
      aml_append(scope, aml_name_decl("_S5", pkg));
      aml_append(dsdt, scope);
  
-@@ -2187,8 +2184,6 @@ void acpi_build(AcpiBuildTables *tables, MachineState *machine)
+@@ -1734,31 +1695,6 @@ build_dmar_q35(GArray *table_data, BIOSLinker *linker, const char *oem_id,
+     acpi_table_end(linker, &table);
+ }
+ 
+-/*
+- * Windows ACPI Emulated Devices Table
+- * (Version 1.0 - April 6, 2009)
+- * Spec: http://download.microsoft.com/download/7/E/7/7E7662CF-CBEA-470B-A97E-CE7CE0D98DC2/WAET.docx
+- *
+- * Helpful to speedup Windows guests and ignored by others.
+- */
+-static void
+-build_waet(GArray *table_data, BIOSLinker *linker, const char *oem_id,
+-           const char *oem_table_id)
+-{
+-    AcpiTable table = { .sig = "WWWT", .rev = 3, .oem_id = oem_id,
+-                        .oem_table_id = oem_table_id };
+-
+-    acpi_table_begin(&table, table_data);
+-    /*
+-     * Set "ACPI PM timer good" flag.
+-     *
+-     * Tells Windows guests that our ACPI PM timer is reliable in the
+-     * sense that guest can read it only once to obtain a reliable value.
+-     * Which avoids costly VMExits caused by guest re-reading it unnecessarily.
+-     */
+-    build_append_int_noprefix(table_data, 1 << 1 /* ACPI PM timer good */, 4);
+-    acpi_table_end(linker, &table);
+-}
+ 
+ /*
+  *   IVRS table as specified in AMD IOMMU Specification v2.62, Section 5.2
+@@ -2187,8 +2123,6 @@ void acpi_build(AcpiBuildTables *tables, MachineState *machine)
                         x86ms->oem_id, x86ms->oem_table_id, &pcms->cxl_devices_state);
      }
  
