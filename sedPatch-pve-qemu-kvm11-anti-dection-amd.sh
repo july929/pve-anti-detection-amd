@@ -103,11 +103,6 @@ sed -i 's/"QEMU/"'${brand}'/g' migration/rdma.c
 sed -i 's/0x51454d5520434647ULL/0x51434f4d20434647ULL/g' pc-bios/optionrom/optionrom.h
 sed -i 's/"QEMU/"'${brand}'/g' pc-bios/s390-ccw/virtio-scsi.h
 sed -i 's/"QEMU/"'${brand}'/g' roms/seabios-hppa/src/fw/ssdt-misc.dsl
-# 不要只替换 KVM 的 CPUID 厂商字符串：0x40000000 叶子仍然存在，
-# VMAware 的 hypervisor_str()/virtual_processors() 照样会命中。
-# 正确做法是 VM 配置 cpu: ...,hidden=1（PVE 会生成 kvm=off），
-# 让整个 0x40000000 区间归零；无需在本文件做字符串替换。
-#sed -i 's/KVMKVMKVM\\0\\0\\0/\\1\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0/g' target/i386/kvm/kvm.c
 sed -i 's/QEMUQEMUQEMUQEMU/ASUSASUSASUSASUS/g' target/s390x/tcg/misc_helper.c
 sed -i 's/"QEMU/"'${brand}'/g' target/s390x/tcg/misc_helper.c
 sed -i 's/"KVM/"ATX/g' target/s390x/tcg/misc_helper.c
@@ -128,11 +123,7 @@ sed -i 's/t->configured_voltage = cpu_to_le16(0);/t->configured_voltage = cpu_to
 sed -i 's/t->location = 0x01;/t->location = 0x03;/g' hw/smbios/smbios.c
 sed -i 's/t->error_correction = 0x06;/t->error_correction = 0x03;/g' hw/smbios/smbios.c
 sed -i 's/"QEMU TCG CPU version/"TCG CPU version/g' target/i386/cpu.c
-# Hyper-V 叶子来自 PVE 9 对 ostype=win* 自动添加的 hv_* CPU 标志。
-# 把 "Microsoft Hv" 改成 "AuthenticAMD" 只会留下 0x40000005 等叶子并造成
-# 厂商字符串异常；应改用 ostype: l26（或在自定义 CPU 模型里移除 hv_*）。
-# 只有确实需要老版本 NVIDIA vGPU 的 43 规避时才恢复这一行。
-#sed -i 's/"Microsoft Hv/"AuthenticAMD/g' target/i386/cpu.c  #解决n卡vgpu驱动43问题
+#sed -i 's/"Microsoft Hv/"AuthenticAMD/g' target/i386/cpu.c #只有确实需要老版本 NVIDIA vGPU 的 43 规避时才恢复这一行。
 #sed -i 's/#define PCI_SUBVENDOR_ID_REDHAT_QUMRANET 0x1af4/#define PCI_SUBVENDOR_ID_REDHAT_QUMRANET 0x1022/g' include/hw/pci/pci.h # 0x1afe 是qemu虚拟机的id，这里为了兼容性只处理SUBVENDOR_ID。如果处理了VENDOR_ID=0x1af4 或者 VENDOR_ID=0x1b36 为其他值会造成一些设备无法使用。
 #sed -i 's/#define PCI_VENDOR_ID_REDHAT_QUMRANET    0x1af4/#define PCI_VENDOR_ID_REDHAT_QUMRANET    0x1022/g' include/hw/pci/pci.h #如果处理了VENDOR_ID=0x1af4 或者 VENDOR_ID=0x1b36 为其他值会造成一些设备无法使用。比如scsi virtioNET virtioBlock不认
 #sed -i 's/#define PCI_VENDOR_ID_REDHAT             0x1b36/#define PCI_VENDOR_ID_REDHAT             0x1022/g' include/hw/pci/pci.h #如果处理了VENDOR_ID=0x1af4 或者 VENDOR_ID=0x1b36 为其他值会造成一些设备无法使用。比如scsi virtioNET virtioBlock不认
