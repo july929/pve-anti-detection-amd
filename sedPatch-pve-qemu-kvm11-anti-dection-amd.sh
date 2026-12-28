@@ -1,50 +1,5 @@
 #!/usr/bin/env bash
 
-# Merged AMD source-patching script for Proxmox VE 9 / pve-qemu-kvm 11.1.3-4
-# (QEMU 11.1.3). This script only patches an existing QEMU source tree; it does
-# not clone, build or package anything.
-#
-# It combines:
-#   1. the QEMU source-patch section from qemupatch-amd.sh; and
-#   2. the effectful, non-duplicate entries from
-#      pve-anti-detection-amd-main/pve9-qemu11-amd/sedPatch-pve-qemu-kvm11-anti-dection.sh.
-# The legacy list was de-duplicated against the qemupatch section (47 seds remain).
-#
-# VirtIO PCI IDs are intentionally kept STOCK: vendor/subvendor 0x1af4 and
-# VIRTIO_10_BASE 0x1040 (GPU 0x1050). This lets the standard Windows drivers
-# viogpudo, vioscsi, viostor and netkvm bind. Do not enable the old VirtIO ID
-# spoof when using those drivers.
-#
-# fw_cfg signatures and ACPI IDs stay stock: FW_CFG_SIGNATURE "QEMU",
-# FW_CFG_ACPI_DEVICE_ID "QEMU0002", ACPI device name "FWCF", and the stock
-# FW_CFG_DMA_SIGNATURE. ICH9 LPC/SMBus/AHCI IDs and BDFs also stay stock.
-# The Q35 host bridge defaults to 0xDD66, matching Strong's QEMU/OVMF pair, so
-# SeaBIOS and Strong OVMF boot. Stock PVE OVMF expects 0x29C0; build QEMU with
-# PVE_Q35_HOST_ID=29C0 for it (the official OVMF package needs no rebuild).
-# No OVMF rebuild is needed when using Strong OVMF.
-# vars.sh is still reused for other identity values (VARS_FILE is supported).
-#
-# rtl8125.c is embedded below, so no external source files are required.
-# Host artifacts (smbios.bin / MISC.aml / ACPI .dat) are NOT generated here.
-#
-# Usage (as root, on a fresh QEMU source tree):
-#   cd /path/to/pve-qemu/qemu
-#   cp /path/to/this/script .
-#   sudo bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
-# Or from any directory:
-#   sudo bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh /path/to/pve-qemu/qemu
-#
-# Requirements: bash, GNU sed, dmidecode, hexdump, shuf.
-# Host extraction uses /sys/firmware/dmi and /sys/firmware/acpi/tables.
-# In CI containers those files are often absent. The script then uses safe AMD
-# fallbacks (or skips host-only edits), so the generated QEMU still compiles.
-#
-# NOTE: If your build wrapper copies its own hw/smbios/smbios.c or smbios.h
-# AFTER this script, it will overwrite the CPU/SMBIOS changes from qemupatch.
-# Do not copy those overlay files when using this merged script.
-# If your build wrapper pins an older pve-qemu commit (the reference project used
-# 11.1.1-1), update it to the 11.1.3-4 baseline targeted by this script.
-
 if [ "$EUID" != 0 ]; then
     command -v faillock >/dev/null 2>&1 && faillock --reset
     sudo -E "$0" "$@"
@@ -3279,69 +3234,6 @@ echo "    return apicid_bitwidth_for_count(topo_info->threads_per_core);"
 
 cd "$QEMU_SRC" || exit 1
 
-brand="${SEDPATCH_BRAND:-ASUS}" #这里修改品牌
-echo "开始sed工作"
-sed -i 's/desc->oem_id/ACPI_BUILD_APPNAME6/g' hw/acpi/aml-build.c
-sed -i 's/desc->oem_table_id/ACPI_BUILD_APPNAME8/g' hw/acpi/aml-build.c
-sed -i 's/array, ACPI_BUILD_APPNAME8/array, "PTL "/g' hw/acpi/aml-build.c
-
-grep "do this once" hw/acpi/vmgenid.c >/dev/null
-if [ $? -eq 0 ]; then
-	echo "hw/acpi/vmgenid.c 文件只能处理一次！以前已经处理，本次不执行！"
-else
-	sed -i 's/    Aml \*ssdt/       \/\/FUCK YOU~~~\n       return;\/\/do this once\n    Aml \*ssdt/g' hw/acpi/vmgenid.c
-	echo "hw/acpi/vmgenid.c 文件处理完成（第一次处理，只处理一次）"
-fi
-sed -i 's/"QEMUQEQEMUQEMU/"ASUSASASUSASUS/g' hw/acpi/core.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/acpi/core.c
-sed -i "s/QEMU 'SBSA Reference' ARM Virtual Machine/"${brand}" 'SBSA Reference' ARM Real Machine/g" hw/arm/sbsa-ref.c
-
-sed -i 's/Standard PC (i440FX + PIIX, 1996)/'${brand}' M4A88TD-Mi440fx/g' hw/i386/pc_piix.c
-sed -i 's/0x09, 0x03, 0x00, 0x64, 0x64, 0x01, 0x00/0x09, 0x03, 0x00, 0x64, 0x64, 0x9a, 0x02/g' hw/ide/core.c  #ide sata 通电时间power on hours改为666小时 0x029a
-sed -i 's/0x0c, 0x03, 0x00, 0x64, 0x64, 0x00, 0x00/0x0c, 0x03, 0x00, 0x64, 0x64, 0x9a, 0x02/g' hw/ide/core.c  #ide sata 通电次数power cycle count改为666次 0x029a
-sed -i 's/QEMU M68K Virtual Machine/'${brand}' M68K Real Machine/g' hw/m68k/virt.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/ppc/prep.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/ppc/e500plat.c
-sed -i 's/qemu-e500/asus-e500/g' hw/ppc/e500plat.c
-sed -i 's/"QEMU Virtual/"'${brand}'/g' hw/riscv/virt.c
-sed -i 's/"KVM Virtual/"'${brand}'/g' hw/riscv/virt.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/riscv/virt.c
-sed -i 's/s16s8s16s16s16/s11s4s51s41s91/g' hw/scsi/mptconfig.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/scsi/megasas.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/sd/sd.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/usb/dev-audio.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/usb/dev-mtp.c
-sed -i 's/s->vendorid = 0x1234/s->vendorid = 0x1002/g' hw/usb/dev-network.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/usb/dev-smartcard-reader.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/usb/dev-storage.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/usb/dev-uas.c
-sed -i 's/"QEMU/"'${brand}'/g' hw/usb/u2f.c
-sed -i 's/"BOCHS/"AMD  /g' include/hw/acpi/aml-build.h
-sed -i 's/"BXPC/"AMI /g' include/hw/acpi/aml-build.h
-sed -i 's/"QEMU/"'${brand}'/g' migration/rdma.c
-sed -i 's/"QEMU/"'${brand}'/g' pc-bios/s390-ccw/virtio-scsi.h
-sed -i 's/"QEMU/"'${brand}'/g' roms/seabios-hppa/src/fw/ssdt-misc.dsl
-sed -i 's/QEMUQEMUQEMUQEMU/ASUSASUSASUSASUS/g' target/s390x/tcg/misc_helper.c
-sed -i 's/"QEMU/"'${brand}'/g' target/s390x/tcg/misc_helper.c
-sed -i 's/"KVM/"ATX/g' target/s390x/tcg/misc_helper.c
-sed -i 's/t->total_width = cpu_to_le16(0xFFFF);/t->total_width = cpu_to_le16(64);/g' hw/smbios/smbios.c
-sed -i 's/t->data_width = cpu_to_le16(0xFFFF);/t->data_width = cpu_to_le16(64);/g' hw/smbios/smbios.c
-sed -i 's/t->minimum_voltage = cpu_to_le16(0);/t->minimum_voltage = cpu_to_le16(1350);/g' hw/smbios/smbios.c
-sed -i 's/t->maximum_voltage = cpu_to_le16(0);/t->maximum_voltage = cpu_to_le16(1500);/g' hw/smbios/smbios.c
-sed -i 's/t->configured_voltage = cpu_to_le16(0);/t->configured_voltage = cpu_to_le16(1350);/g' hw/smbios/smbios.c
-sed -i 's/"Microsoft Hv/"AuthenticAMD/g' target/i386/cpu.c  #解决n卡vgpu驱动43问题
-sed -i 's/0x2668/0x51c8/g' hw/audio/intel-hda.c # Intel 82801IB ICH6 - High Definition Audio
-sed -i 's/fadt.rev = 1/fadt.rev = 4/g' hw/i386/acpi-build.c # Most VMs use an older-style FADT of length 244  bytes (revision  3), cutting off before the Sleep Control/Status registers and Hypervisor ID
-sed -i 's/if (f->rev <= 4) {/if (f->rev <= 6) {\n\t\tbuild_append_gas_from_struct(tbl, \&f->sleep_ctl);\n\t\tbuild_append_gas_from_struct(tbl, \&f->sleep_sts);/g' hw/acpi/aml-build.c # # Most VMs use an older-style FADT of length 244  bytes (revision  3), cutting off before the Sleep Control/Status registers and Hypervisor ID
-sed -i 's/lat = 0xfff/lat = 0x1fff/g' hw/i386/acpi-build.c  # A value > 100 indicates the system does not support a C2/C3 state
-sed -i 's/rev = 1/rev = 3/g' hw/i386/acpi-build.c # 全部升级最低为3
-sed -i 's/dev = aml_device("PCI0");/aml_append(sb_scope, aml_name_decl("OSYS", aml_int(0x03E8)));\n\tAml *osi = aml_if(aml_equal(aml_call1("_OSI", aml_string("Windows 2012")), aml_int(1)));\n\taml_append(osi, aml_store(aml_int(0x07DC), aml_name("OSYS")));\n\taml_append(sb_scope, osi);\n\tosi = aml_if(aml_equal(aml_call1("_OSI",aml_string("Windows 2013")), aml_int(1)));\n\taml_append(osi, aml_store(aml_int(0x07DD), aml_name("OSYS")));\n\taml_append(sb_scope, osi);\n\taml_append(sb_scope, aml_name_decl("_TZ", aml_int(0x03E8)));\n\taml_append(sb_scope, aml_name_decl("_PTS", aml_int(0x03E8)));\n\tdev = aml_device("PCI0");/g' hw/i386/acpi-build.c # windows 2012 2013 _TZ_ _PTS dsdt
-echo "结束sed工作"
-
-echo
-echo "QEMU source patch applied to: $QEMU_SRC"
-echo "VirtIO IDs remain stock (1af4:1040+, GPU 1af4:1050) for viogpudo/vioscsi/viostor."
-echo "fw_cfg signatures/IDs and ICH9 IDs/BDFs remain stock; Q35 host bridge is 0x${q35_host_id}."
 echo "SeaBIOS and Strong OVMF boot by default; stock PVE OVMF needs PVE_Q35_HOST_ID=29C0 in the QEMU build."
 echo "No package was built and no host SMBIOS/ACPI artifacts were generated by this script."
 echo "NOTE: do not overwrite hw/smbios/smbios.c or smbios.h with the reference project's static overlay after patching."
