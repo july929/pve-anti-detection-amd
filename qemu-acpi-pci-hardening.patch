@@ -694,48 +694,6 @@ index edf9783ec..00365e1a8 100644
      aml_append(field, aml_named_field("PRQA", 8));
      aml_append(field, aml_named_field("PRQB", 8));
      aml_append(field, aml_named_field("PRQC", 8));
-diff --git a/hw/pci-host/q35.c b/hw/pci-host/q35.c
-index f4556ad03..547a901b1 100644
---- a/hw/pci-host/q35.c
-+++ b/hw/pci-host/q35.c
-@@ -694,7 +694,7 @@ static void mch_class_init(ObjectClass *klass, const void *data)
-     set_bit(DEVICE_CATEGORY_BRIDGE, dc->categories);
-     dc->desc = "Host bridge";
-     dc->vmsd = &vmstate_mch;
--    k->vendor_id = PCI_VENDOR_ID_INTEL;
-+    k->vendor_id = PCI_VENDOR_ID_AMD;
-     /*
-      * The 'q35' machine type implements an Intel Series 3 chipset,
-      * of which there are several variants. The key difference between
-diff --git a/hw/pci/pci.c b/hw/pci/pci.c
-index d3191609e..7206e3d11 100644
---- a/hw/pci/pci.c
-+++ b/hw/pci/pci.c
-@@ -355,8 +355,8 @@ static void pci_irq_handler(void *opaque, int irq_num, int level);
- static void pci_add_option_rom(PCIDevice *pdev, bool is_default_rom, Error **);
- static void pci_del_option_rom(PCIDevice *pdev);
- 
--static uint16_t pci_default_sub_vendor_id = PCI_SUBVENDOR_ID_REDHAT_QUMRANET;
--static uint16_t pci_default_sub_device_id = PCI_SUBDEVICE_ID_QEMU;
-+static uint16_t pci_default_sub_vendor_id = PCI_VENDOR_ID_INTEL;
-+static uint16_t pci_default_sub_device_id = 0;
- 
- PCIHostStateList pci_host_bridges;
- 
-diff --git a/hw/virtio/virtio-pci.c b/hw/virtio/virtio-pci.c
-index 6f5db5fc4..a7e07b8f6 100644
---- a/hw/virtio/virtio-pci.c
-+++ b/hw/virtio/virtio-pci.c
-@@ -2029,6 +2029,9 @@ static void virtio_pci_device_plugged(DeviceState *d, Error **errp)
-     modern = virtio_pci_modern(proxy);
- 
-     config = proxy->pci_dev.config;
-+    /* virtio drivers match Red Hat's subsystem IDs; OVMF needs a device ID >= 0x40 */
-+    pci_set_word(config + PCI_SUBSYSTEM_VENDOR_ID, PCI_SUBVENDOR_ID_REDHAT_QUMRANET);
-+    pci_set_word(config + PCI_SUBSYSTEM_ID, PCI_SUBDEVICE_ID_QEMU);
-     if (proxy->class_code) {
-         pci_config_set_class(config, proxy->class_code);
-     }
 diff --git a/include/hw/i386/x86.h b/include/hw/i386/x86.h
 index 71fe6b5e1..755c9d844 100644
 --- a/include/hw/i386/x86.h
@@ -750,20 +708,9 @@ index 71fe6b5e1..755c9d844 100644
  typedef struct GSIState {
      qemu_irq i8259_irq[ISA_NUM_IRQS];
 diff --git a/include/hw/pci/pci.h b/include/hw/pci/pci.h
-index f2448e941..938e2c8bb 100644
+index f2448e941..98f55cce1 100644
 --- a/include/hw/pci/pci.h
 +++ b/include/hw/pci/pci.h
-@@ -57,8 +57,8 @@ extern bool pci_available;
- #define PCI_DEVICE_ID_MARVELL_GT6412X    0x4620
- 
- /* QEMU/Bochs VGA (0x1234) */
--#define PCI_VENDOR_ID_QEMU               0x1234
--#define PCI_DEVICE_ID_QEMU_VGA           0x1111
-+#define PCI_VENDOR_ID_QEMU               0x1002 // "???" | AMD/ATI Vendor ID Replacement from 0x1234
-+#define PCI_DEVICE_ID_QEMU_VGA           0x164e // "???" | AMD/ATI Vendor ID Replacement from 0x1111
- #define PCI_DEVICE_ID_QEMU_IPMI          0x1112
- 
- /* VMWare (0x15ad) */
 @@ -100,21 +100,21 @@ extern bool pci_available;
   */
  #define PCI_DEVICE_ID_VIRTIO_10_BASE     0x1040
