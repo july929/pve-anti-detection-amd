@@ -40,29 +40,6 @@ for cmd in sed dmidecode hexdump shuf; do
         exit 1
     fi
 done
-
-# Reuse other identity values from an existing vars.sh when available.
-# Prefer an explicit VARS_FILE, then vars.sh beside this script or in the
-# invocation directory, then the usual qemupatch working directories.
-for vars_candidate in \
-    "${VARS_FILE:-}" \
-    "${SCRIPT_DIR}/vars.sh" \
-    "${INVOCATION_DIR}/vars.sh" \
-    "${QEMU_SRC}/vars.sh" \
-    "/opt/AMD-anti/vars.sh" \
-    "/opt/pve-anti/vars.sh"; do
-    if [[ -n "$vars_candidate" && -f "$vars_candidate" ]] && grep -q '^device=' "$vars_candidate"; then
-        if [[ "$vars_candidate" != "${SCRIPT_DIR}/vars.sh" ]]; then
-            cp -f "$vars_candidate" "${SCRIPT_DIR}/vars.sh" || {
-                echo "ERROR: could not copy existing vars.sh from $vars_candidate" >&2
-                exit 1
-            }
-        fi
-        echo "Using existing vars.sh settings from: $vars_candidate"
-        break
-    fi
-done
-
 # lspci -nn
 
 hdaudio_1022="1637"     # Renoir HD Audio Controller
