@@ -1,5 +1,4 @@
 #!/bin/bash
-QEMU_HARDENING_PATCH="${QEMU_HARDENING_PATCH:-qemu-acpi-pci-hardening.patch}"
 apt-get install -y libacl1-dev libaio-dev libattr1-dev libcap-ng-dev libcurl4-gnutls-dev libepoxy-dev libfdt-dev libgbm-dev libgnutls28-dev libiscsi-dev libjpeg-dev libnuma-dev libpci-dev libpixman-1-dev libproxmox-backup-qemu0-dev librbd-dev libsdl1.2-dev libseccomp-dev libslirp-dev libspice-protocol-dev libspice-server-dev libsystemd-dev liburing-dev libusb-1.0-0-dev libusbredirparser-dev libvirglrenderer-dev meson patch python3-sphinx python3-sphinx-rtd-theme quilt xfslibs-dev
 ls
 df -h
@@ -15,10 +14,7 @@ cd qemu
 meson subprojects download
 chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
-if [ ! -f "../../${QEMU_HARDENING_PATCH}" ]; then
-    exit 1
-fi
-patch -p1 < "../../${QEMU_HARDENING_PATCH}" || {
+patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
     exit 1
 }
 cp ../../smbios.h include/hw/firmware/smbios.h
