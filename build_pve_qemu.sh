@@ -9,7 +9,7 @@ git reset --hard 242e15da9cbdf3e5b64f0ea9a4719dca99a0f2c3
 sudo apt install devscripts -y
 yes | mk-build-deps --install
 git submodule update --init --recursive
-cp ../sedPatch-pve-qemu-kvm11-anti-dection.sh-amd qemu/
+cp ../sedPatch-pve-qemu-kvm11-anti-dection-amd.sh qemu/
 cd qemu
 meson subprojects download
 chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
