@@ -29,6 +29,10 @@ if [ "$HOST_SENSORS" != "0" ]; then
     if ! grep -q "host-sensors.c" hw/misc/meson.build; then
         printf "\nsystem_ss.add(when: 'CONFIG_ISA_BUS', if_true: files('host-sensors.c'))\n" >> hw/misc/meson.build
     fi
+    # host-sensors 是非 CPUID 的 CPU QOM 布尔属性，不能进入 PVE 的 CPUID 基线。
+    patch -p1 -d .. < ../../host-sensors-pve.patch || {
+        exit 1
+    }
     git add -N hw/misc/host-sensors.c
     echo "  host-sensors: AMD MSR filter 与 k10temp 温度设备已启用"
 else
