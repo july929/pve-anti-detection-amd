@@ -27,7 +27,7 @@ if [ "$HOST_SENSORS" != "0" ]; then
     fi
     cp ../../host-sensors.c hw/misc/host-sensors.c
     if ! grep -q "host-sensors.c" hw/misc/meson.build; then
-        printf "\nsystem_ss.add(files('host-sensors.c'))\n" >> hw/misc/meson.build
+        printf "\nsystem_ss.add(when: 'CONFIG_ISA_BUS', if_true: files('host-sensors.c'))\n" >> hw/misc/meson.build
     fi
     git add -N hw/misc/host-sensors.c
     echo "  host-sensors: AMD MSR filter 与 k10temp 温度设备已启用"
