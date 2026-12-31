@@ -11,6 +11,38 @@ sed -i 's/desc->oem_table_id/ACPI_BUILD_APPNAME8/g' hw/acpi/aml-build.c
 sed -i 's/array, ACPI_BUILD_APPNAME8/array, "PTL "/g' hw/acpi/aml-build.c
 sed -i 's/"QEMU/"AMD/g' hw/acpi/aml-build.c
 
+sed -i 's/"QEMU/"'${brand}'/g' docs/specs/fw_cfg.rst
+sed -i \
+  -e 's/"QEMU Virtual Machine"/"'${brand}' Real Machine"/g' \
+  -e 's/"KVM Virtual Machine"/"'${brand}' Real Machine"/g' \
+  -e 's/smbios_set_defaults("QEMU"/smbios_set_defaults("'${brand}'"/g' \
+  hw/arm/virt.c
+sed -i 's|smbios_set_defaults("QEMU", mc->desc, mc->name);|smbios_set_defaults("'${brand}'", "M4A88TD-M", "'${brand}'-PC");|' \
+  hw/i386/fw_cfg.c
+sed -i 's|\* QEMU PS/2 keyboard/mouse emulation|* '${brand}' PS/2 Keyboard/mouse emulation|' \
+  hw/input/ps2.c include/hw/input/ps2.h
+sed -i \
+  -e 's|\[STR_MANUFACTURER\]     = "QEMU",|[STR_MANUFACTURER]     = "'${brand}'",|' \
+  -e 's|\[STR_SERIALNUMBER\]     = "1",|[STR_SERIALNUMBER]     = "28843363",|' \
+  hw/usb/dev-wacom.c
+sed -i 's|"QEMU CD-ROM" is here|"'${brand}' CD-ROM" is here|' \
+  pc-bios/s390-ccw/scsi.h
+sed -i \
+  -e 's|"name":"QEMU Microsoft Mouse"|"name":"'${brand}' Microsoft Mouse"|' \
+  -e 's|"name":"QEMU PS/2 Mouse"|"name":"'${brand}' PS/2 Mouse"|' \
+  qapi/ui.json
+sed -i 's|#define QGA_PROVIDER_NAME "QEMU Guest Agent VSS Provider"|#define QGA_PROVIDER_NAME "'${brand}' Guest Agent VSS Provider"|' \
+  qga/vss-win32/vss-handles.h
+sed -i 's|"QEMU " QEMU_VERSION|"'${brand}' " QEMU_VERSION|' \
+  ui/spice-core.c
+
+sed -i 's|\.base.description   = "qemu keyboard",|.base.description   = "'${brand}' Keyboard",|' \
+  ui/spice-input.c
+sed -i 's|memcpy(signature, "KVMKVMKVM.*", 12);|memcpy(signature, "AuthenticAMD", 12);|' \
+  target/i386/kvm/kvm.c
+sed -i 's|^    first = false;$|    /* Stop KVM rewriting guest vmcall/vmmcall opcodes (guest #PF/BSOD 0xBE on read-only kernel pages) */\n    if (kvm_vm_check_extension(s, KVM_CAP_DISABLE_QUIRKS2) \&\&\n        kvm_vm_enable_cap(s, KVM_CAP_DISABLE_QUIRKS2, 0,\n                          KVM_X86_QUIRK_FIX_HYPERCALL_INSN)) {\n        warn_report("kvm: failed to disable hypercall quirk");\n    }\n\n    first = false;|' \
+  target/i386/kvm/kvm.c
+
 grep "do this once" hw/acpi/vmgenid.c >/dev/null
 if [ $? -eq 0 ]; then
 	echo "hw/acpi/vmgenid.c 文件只能处理一次！以前已经处理，本次不执行！"
@@ -126,7 +158,6 @@ sed -i 's/"QEMU TCG CPU version/"TCG CPU version/g' target/i386/cpu.c
 sed -i 's/"Microsoft Hv/"AuthenticAMD/g' target/i386/cpu.c #只有确实需要老版本 NVIDIA vGPU 的 43 规避时才恢复这一行。
 sed -i 's/#define PCI_SUBVENDOR_ID_REDHAT_QUMRANET 0x1af4/#define PCI_SUBVENDOR_ID_REDHAT_QUMRANET 0x1022/g' include/hw/pci/pci.h # 0x1afe 是qemu虚拟机的id，这里为了兼容性只处理SUBVENDOR_ID。如果处理了VENDOR_ID=0x1af4 或者 VENDOR_ID=0x1b36 为其他值会造成一些设备无法使用。
 sed -i 's/#define PCI_VENDOR_ID_REDHAT_QUMRANET    0x1af4/#define PCI_VENDOR_ID_REDHAT_QUMRANET    0x1022/g' include/hw/pci/pci.h #如果处理了VENDOR_ID=0x1af4 或者 VENDOR_ID=0x1b36 为其他值会造成一些设备无法使用。比如scsi virtioNET virtioBlock不认
-#sed -i 's/#define PCI_VENDOR_ID_REDHAT             0x1b36/#define PCI_VENDOR_ID_REDHAT             0x1022/g' include/hw/pci/pci.h #如果处理了VENDOR_ID=0x1af4 或者 VENDOR_ID=0x1b36 为其他值会造成一些设备无法使用。比如scsi virtioNET virtioBlock不认
 sed -i 's/0x1af4/0x10EC/g' hw/audio/hda-codec.c # Realtek HDA Codec Vendor ID
 sed -i 's/0x2668/0x51c8/g' hw/audio/intel-hda.c # Intel 82801IB ICH6 - High Definition Audio
 sed -i 's/0x293e/0x51c8/g' hw/audio/intel-hda.c # Intel 82801IB ICH9 - High Definition Audio
