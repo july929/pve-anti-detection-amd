@@ -17,8 +17,6 @@ sed -i \
   -e 's/"KVM Virtual Machine"/"'${brand}' Real Machine"/g' \
   -e 's/smbios_set_defaults("QEMU"/smbios_set_defaults("'${brand}'"/g' \
   hw/arm/virt.c
-sed -i 's|smbios_set_defaults("QEMU", mc->desc, mc->name);|smbios_set_defaults("'${brand}'", "M4A88TD-M", "'${brand}'-PC");|' \
-  hw/i386/fw_cfg.c
 sed -i 's|\* QEMU PS/2 keyboard/mouse emulation|* '${brand}' PS/2 Keyboard/mouse emulation|' \
   hw/input/ps2.c include/hw/input/ps2.h
 sed -i \
