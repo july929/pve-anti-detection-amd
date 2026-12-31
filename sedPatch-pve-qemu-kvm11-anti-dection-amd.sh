@@ -29,7 +29,6 @@ sed -i \
   -e 's|"name":"QEMU Microsoft Mouse"|"name":"'${brand}' Microsoft Mouse"|' \
   -e 's|"name":"QEMU PS/2 Mouse"|"name":"'${brand}' PS/2 Mouse"|' \
   qapi/ui.json
-sed -i 's/aml_eisaid("PNP0F13")/aml_eisaid("PNP0F03")/g' hw/i386/acpi-build.c
 sed -i 's|#define QGA_PROVIDER_NAME "QEMU Guest Agent VSS Provider"|#define QGA_PROVIDER_NAME "'${brand}' Guest Agent VSS Provider"|' \
   qga/vss-win32/vss-handles.h
 sed -i 's|"QEMU " QEMU_VERSION|"'${brand}' " QEMU_VERSION|' \
