@@ -662,7 +662,25 @@ index db66c55e5..678a4fbd3 100644
  
      if (pcms->wdat_enabled == true) {
          g_assert(pm.tco_io_base);
-         
+diff --git a/hw/i386/fw_cfg.c b/hw/i386/fw_cfg.c
+index 3a165044e..1839d669c 100644
+--- a/hw/i386/fw_cfg.c
++++ b/hw/i386/fw_cfg.c
+@@ -71,13 +71,12 @@ void fw_cfg_build_smbios(PCMachineState *pcms, FWCfgState *fw_cfg,
+     unsigned i, array_count;
+     MachineState *ms = MACHINE(pcms);
+     PCMachineClass *pcmc = PC_MACHINE_GET_CLASS(pcms);
+-    MachineClass *mc = MACHINE_GET_CLASS(pcms);
+     X86CPU *cpu = X86_CPU(ms->possible_cpus->cpus[0].cpu);
+     int nr_e820;
+ 
+     if (pcmc->smbios_defaults) {
+         /* These values are guest ABI, do not change */
+-        smbios_set_defaults("ASUS", mc->desc, mc->name);
++        smbios_set_defaults("ASUS", "M4A88TD-M", "ASUS-PC");
+     }
+ 
+     /* tell smbios about cpuid version and features */
 diff --git a/hw/isa/lpc_ich9.c b/hw/isa/lpc_ich9.c
 index edf9783ec..00365e1a8 100644
 --- a/hw/isa/lpc_ich9.c
