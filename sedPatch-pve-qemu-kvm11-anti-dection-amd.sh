@@ -55,7 +55,7 @@ sed -i 's/"QEMU Virtio/"'${brand}'/g' hw/input/virtio-input-hid.c
 sed -i 's/QEMU M68K Virtual Machine/'${brand}' M68K Real Machine/g' hw/m68k/virt.c
 sed -i 's/"QEMU/"'${brand}'/g' hw/misc/pvpanic-isa.c
 sed -i 's/"QEMU/"'${brand}'/g' hw/nvme/ctrl.c
-sed -i 's/0x51454d5520434647ULL/0x51434f4d20434647ULL/g' hw/nvram/fw_cfg.c
+sed -i 's/0x51454d5520434647ULL/0x4153532520444647ULL/g' hw/nvram/fw_cfg.c
 sed -i 's/"QEMU/"'${brand}'/g' hw/nvram/fw_cfg-acpi.c
 sed -i 's/"QEMU/"'${brand}'/g' hw/pci-host/gpex.c
 sed -i 's/"QEMU/"'${brand}'/g' hw/ppc/prep.c
@@ -97,10 +97,10 @@ sed -i 's/"QEMU/"'${brand}'/g' hw/usb/u2f.c
 sed -i 's/"BOCHS/"AMD  /g' include/hw/acpi/aml-build.h
 sed -i 's/"BXPC/"AMI /g' include/hw/acpi/aml-build.h
 sed -i 's/"QEMU0002/"UEFI0002/g' include/standard-headers/linux/qemu_fw_cfg.h
-sed -i 's/0x51454d5520434647ULL/0x51434f4d20434647ULL/g' include/standard-headers/linux/qemu_fw_cfg.h
+sed -i 's/0x51454d5520434647ULL/0x4153532520444647ULL/g' include/standard-headers/linux/qemu_fw_cfg.h
 sed -i 's/"QEMU/"'${brand}'/g' migration/migration.c
 sed -i 's/"QEMU/"'${brand}'/g' migration/rdma.c
-sed -i 's/0x51454d5520434647ULL/0x51434f4d20434647ULL/g' pc-bios/optionrom/optionrom.h
+sed -i 's/0x51454d5520434647ULL/0x4153532520444647ULL/g' pc-bios/optionrom/optionrom.h
 sed -i 's/"QEMU/"'${brand}'/g' pc-bios/s390-ccw/virtio-scsi.h
 sed -i 's/"QEMU/"'${brand}'/g' roms/seabios-hppa/src/fw/ssdt-misc.dsl
 sed -i 's/QEMUQEMUQEMUQEMU/ASUSASUSASUSASUS/g' target/s390x/tcg/misc_helper.c
