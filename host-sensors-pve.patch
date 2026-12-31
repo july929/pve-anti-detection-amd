@@ -1,0 +1,10 @@
+diff --git a/debian/parse-cpu-flags.pl b/debian/parse-cpu-flags.pl
+--- a/debian/parse-cpu-flags.pl
++++ b/debian/parse-cpu-flags.pl
+@@ -54,5 +54,6 @@
+         'fill-mtrr-mask' => 1,
+         'host-cache-info' => 1,
+         'host-phys-bits' => 1,
++        'host-sensors' => 1,
+         hotpluggable => 1,
+         hotplugged => 1,
