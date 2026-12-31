@@ -14,6 +14,27 @@ cd qemu
 meson subprojects download
 chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
+
+# === 集成 AMD 宿主传感器：只读 MSR filter + k10temp 温度设备 ===
+# 默认启用。设置 HOST_SENSORS=0 可以只构建原有的反虚拟化功能。
+HOST_SENSORS="${HOST_SENSORS:-1}"
+if [ "$HOST_SENSORS" != "0" ]; then
+    patch -p1 < ../../host-sensors.patch || {
+        exit 1
+    }
+    if [ ! -f "../../host-sensors.c" ]; then
+        exit 1
+    fi
+    cp ../../host-sensors.c hw/misc/host-sensors.c
+    if ! grep -q "host-sensors.c" hw/misc/meson.build; then
+        printf "\nsystem_ss.add(files('host-sensors.c'))\n" >> hw/misc/meson.build
+    fi
+    git add -N hw/misc/host-sensors.c
+    echo "  host-sensors: AMD MSR filter 与 k10temp 温度设备已启用"
+else
+    echo "  host-sensors: 已禁用"
+fi
+
 patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
     exit 1
 }
