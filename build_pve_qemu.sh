@@ -19,8 +19,8 @@ patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
 }
 
 # === 集成 Strong guest CPUID 策略 ===
-if [ ! -f "../../strong-src/strong-qemu-cpuid.patch" ]; then
-    echo "错误: 缺少 Strong CPUID 补丁 ../../strong-src/strong-qemu-cpuid.patch" >&2
+if [ ! -f "../../strong-qemu-cpuid.patch" ]; then
+    echo "错误: 缺少 Strong CPUID 补丁 ../../strong-qemu-cpuid.patch" >&2
     exit 1
 fi
 patch -p1 < ../../strong-src/strong-qemu-cpuid.patch || {
