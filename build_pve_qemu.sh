@@ -17,6 +17,17 @@ bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
     exit 1
 }
+
+# === 集成 Strong guest CPUID 策略 ===
+if [ ! -f "../../strong-src/strong-qemu-cpuid.patch" ]; then
+    echo "错误: 缺少 Strong CPUID 补丁 ../../strong-src/strong-qemu-cpuid.patch" >&2
+    exit 1
+fi
+patch -p1 < ../../strong-src/strong-qemu-cpuid.patch || {
+    echo "错误: Strong CPUID 补丁应用失败" >&2
+    exit 1
+}
+
 cp ../../smbios.h include/hw/firmware/smbios.h
 cp ../../smbios.c hw/smbios/smbios.c
 cp ../../bootsplash.jpg pc-bios/bootsplash.jpg # modify seabios bootsplash.jpg
@@ -50,6 +61,38 @@ config RTL8125_PCI_EXPRESS
     depends on PCI_EXPRESS && MSI_NONBROKEN
 KCONFIG_EOF
 fi
+
+# === 集成 host-sensors 只读温度设备 ===
+if [ ! -f "../../host-sensors.c" ]; then
+    echo "错误: 缺少 host-sensors.c" >&2
+    exit 1
+fi
+cp ../../host-sensors.c hw/misc/host-sensors.c
+
+# 兼容旧版 QEMU 的 qdev-properties.h 头文件位置。
+if [ ! -f include/hw/core/qdev-properties.h ] && \
+   [ -f include/hw/qdev-properties.h ]; then
+    sed -i 's|#include "hw/core/qdev-properties.h"|#include "hw/qdev-properties.h"|' \
+        hw/misc/host-sensors.c
+fi
+
+if ! grep -q "host-sensors.c" hw/misc/meson.build; then
+    printf "\nsystem_ss.add(when: 'CONFIG_HOST_SENSORS', if_true: files('host-sensors.c'))\n" \
+        >> hw/misc/meson.build
+    echo "  meson.build: 已加入 host-sensors.c"
+fi
+
+if ! grep -q "^config HOST_SENSORS$" hw/misc/Kconfig; then
+    cat >> hw/misc/Kconfig <<'KCONFIG_EOF'
+
+config HOST_SENSORS
+    bool
+    default y if ISA_BUS
+    depends on ISA_BUS
+KCONFIG_EOF
+fi
+
+git add -N hw/misc/host-sensors.c
 git add -N hw/net/rtl8125.c
 git diff --submodule=diff > qemu-autoGenPatch.patch
 cp qemu-autoGenPatch.patch ../
