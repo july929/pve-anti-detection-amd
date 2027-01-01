@@ -139,3 +139,31 @@ sed -i 's/0x0627/0x046D/g' hw/input/virtio-input-hid.c # 0x0627=QEMU tablet usb�
 sed -i 's/0x0627/0x046D/g' hw/usb/dev-hid.c # 0x0627=QEMU tablet usb键鼠会有少量问题
 sed -i 's/0x0001/0xc077/g' hw/input/virtio-input-hid.c # 0x0627=QEMU tablet usb键鼠会有少量问题
 sed -i 's/0x0001/0xc077/g' hw/usb/dev-hid.c # 0x0627=QEMU tablet usb键鼠会有少量问题
+#sed -i 's/"QEMU/"'${brand}'/g' docs/specs/fw_cfg.rst
+#sed -i \
+#  -e 's/"QEMU Virtual Machine"/"'${brand}' Real Machine"/g' \
+#  -e 's/"KVM Virtual Machine"/"'${brand}' Real Machine"/g' \
+#  -e 's/smbios_set_defaults("QEMU"/smbios_set_defaults("'${brand}'"/g' \
+#  hw/arm/virt.c
+#sed -i 's|\* QEMU PS/2 keyboard/mouse emulation|* '${brand}' PS/2 Keyboard/mouse emulation|' \
+#  hw/input/ps2.c include/hw/input/ps2.h
+#sed -i \
+#  -e 's|\[STR_MANUFACTURER\]     = "QEMU",|[STR_MANUFACTURER]     = "'${brand}'",|' \
+#  -e 's|\[STR_SERIALNUMBER\]     = "1",|[STR_SERIALNUMBER]     = "28843363",|' \
+#  hw/usb/dev-wacom.c
+#sed -i 's|"QEMU CD-ROM" is here|"'${brand}' CD-ROM" is here|' \
+#  pc-bios/s390-ccw/scsi.h
+#sed -i \
+#  -e 's|"name":"QEMU Microsoft Mouse"|"name":"'${brand}' Microsoft Mouse"|' \
+#  -e 's|"name":"QEMU PS/2 Mouse"|"name":"'${brand}' PS/2 Mouse"|' \
+#  qapi/ui.json
+#sed -i 's|#define QGA_PROVIDER_NAME "QEMU Guest Agent VSS Provider"|#define QGA_PROVIDER_NAME "'${brand}' Guest Agent VSS Provider"|' \
+#  qga/vss-win32/vss-handles.h
+#sed -i 's|"QEMU " QEMU_VERSION|"'${brand}' " QEMU_VERSION|' \
+#  ui/spice-core.c
+#sed -i 's|\.base.description   = "qemu keyboard",|.base.description   = "'${brand}' Keyboard",|' \
+#  ui/spice-input.c
+#sed -i 's|memcpy(signature, "KVMKVMKVM.*", 12);|memcpy(signature, "AuthenticAMD", 12);|' \
+#  target/i386/kvm/kvm.c
+#sed -i 's|^    first = false;$|    /* Stop KVM rewriting guest vmcall/vmmcall opcodes (guest #PF/BSOD 0xBE on read-only kernel pages) */\n    if (kvm_vm_check_extension(s, KVM_CAP_DISABLE_QUIRKS2) \&\&\n        kvm_vm_enable_cap(s, KVM_CAP_DISABLE_QUIRKS2, 0,\n                          KVM_X86_QUIRK_FIX_HYPERCALL_INSN)) {\n        warn_report("kvm: failed to disable hypercall quirk");\n    }\n\n    first = false;|' \
+#  target/i386/kvm/kvm.c
