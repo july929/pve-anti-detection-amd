@@ -1,16 +1,9 @@
 --- a/target/i386/kvm/kvm.c
 +++ b/target/i386/kvm/kvm.c
-@@ -2218,6 +2218,59 @@
+@@ -2218,6 +2218,52 @@
      }
  }
  
-+/*
-+ * AICodo Strong exposes host CPU power/thermal capabilities that KVM would
-+ * otherwise filter out, and adds the Intel-style dynamic-frequency CPUID bits
-+ * Windows uses for Task Manager.  Unlike AICodo's Strong build, SVM is left
-+ * visible here so the guest can use nested virtualization (Hyper-V/WHPX and
-+ * emulators).  Apply this only to the final KVM CPUID table.
-+ */
 +static void strong_adjust_guest_cpuid(X86CPU *cpu, struct kvm_cpuid2 *cpuid)
 +{
 +    struct kvm_cpuid_entry2 *c;
@@ -60,7 +53,7 @@
  int kvm_arch_init_vcpu(CPUState *cs)
  {
      struct {
-@@ -2496,6 +2549,8 @@
+@@ -2496,6 +2542,8 @@
          c->eax = MAX(c->eax, KVM_CPUID_SIGNATURE | 0x10);
      }
  
