@@ -17,9 +17,9 @@ chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 
 # === 集成 ACPI 强化补丁 ===
-#patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
-#    exit 1
-#}
+patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
+    exit 1
+}
 
 # === 集成 CPUID 策略补丁 ===
 if [ ! -f "../../qemu-cpuid.patch" ]; then
