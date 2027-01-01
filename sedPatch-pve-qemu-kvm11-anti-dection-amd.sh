@@ -10,9 +10,6 @@ sed -i 's/desc->oem_id/ACPI_BUILD_APPNAME6/g' hw/acpi/aml-build.c
 sed -i 's/desc->oem_table_id/ACPI_BUILD_APPNAME8/g' hw/acpi/aml-build.c
 sed -i 's/array, ACPI_BUILD_APPNAME8/array, "PTL "/g' hw/acpi/aml-build.c
 sed -i 's/"QEMU/"AMD/g' hw/acpi/aml-build.c
-
-sed -i 's/"QEMU/"'${brand}'/g' docs/specs/fw_cfg.rst
-
 grep "do this once" hw/acpi/vmgenid.c >/dev/null
 if [ $? -eq 0 ]; then
 	echo "hw/acpi/vmgenid.c 文件只能处理一次！以前已经处理，本次不执行！"
