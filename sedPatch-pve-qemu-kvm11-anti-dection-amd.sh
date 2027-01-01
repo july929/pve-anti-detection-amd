@@ -36,10 +36,10 @@ sed -i 's|"QEMU " QEMU_VERSION|"'${brand}' " QEMU_VERSION|' \
 
 sed -i 's|\.base.description   = "qemu keyboard",|.base.description   = "'${brand}' Keyboard",|' \
   ui/spice-input.c
-sed -i 's|memcpy(signature, "KVMKVMKVM.*", 12);|memcpy(signature, "AuthenticAMD", 12);|' \
-  target/i386/kvm/kvm.c
-sed -i 's|^    first = false;$|    /* Stop KVM rewriting guest vmcall/vmmcall opcodes (guest #PF/BSOD 0xBE on read-only kernel pages) */\n    if (kvm_vm_check_extension(s, KVM_CAP_DISABLE_QUIRKS2) \&\&\n        kvm_vm_enable_cap(s, KVM_CAP_DISABLE_QUIRKS2, 0,\n                          KVM_X86_QUIRK_FIX_HYPERCALL_INSN)) {\n        warn_report("kvm: failed to disable hypercall quirk");\n    }\n\n    first = false;|' \
-  target/i386/kvm/kvm.c
+#sed -i 's|memcpy(signature, "KVMKVMKVM.*", 12);|memcpy(signature, "AuthenticAMD", 12);|' \
+#  target/i386/kvm/kvm.c
+#sed -i 's|^    first = false;$|    /* Stop KVM rewriting guest vmcall/vmmcall opcodes (guest #PF/BSOD 0xBE on read-only kernel pages) */\n    if (kvm_vm_check_extension(s, KVM_CAP_DISABLE_QUIRKS2) \&\&\n        kvm_vm_enable_cap(s, KVM_CAP_DISABLE_QUIRKS2, 0,\n                          KVM_X86_QUIRK_FIX_HYPERCALL_INSN)) {\n        warn_report("kvm: failed to disable hypercall quirk");\n    }\n\n    first = false;|' \
+#  target/i386/kvm/kvm.c
 
 grep "do this once" hw/acpi/vmgenid.c >/dev/null
 if [ $? -eq 0 ]; then
