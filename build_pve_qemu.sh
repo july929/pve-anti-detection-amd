@@ -23,7 +23,7 @@ if [ ! -f "../../strong-qemu-cpuid.patch" ]; then
     echo "错误: 缺少 Strong CPUID 补丁 ../../strong-qemu-cpuid.patch" >&2
     exit 1
 fi
-patch -p1 < ../../strong-src/strong-qemu-cpuid.patch || {
+patch -p1 < ../../strong-qemu-cpuid.patch || {
     echo "错误: Strong CPUID 补丁应用失败" >&2
     exit 1
 }
