@@ -15,10 +15,12 @@ meson subprojects download
 # === 集成 清除QEMU虚拟机特征，如QEMU字段、ID、AMD风格补丁 ===
 chmod +x sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
 bash sedPatch-pve-qemu-kvm11-anti-dection-amd.sh
+
 # === 集成 ACPI 强化补丁 ===
-patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
-    exit 1
-}
+#patch -p1 < ../../qemu-acpi-pci-hardening.patch || {
+#    exit 1
+#}
+
 # === 集成 CPUID 策略补丁 ===
 if [ ! -f "../../qemu-cpuid.patch" ]; then
     echo "错误: 缺少 CPUID 补丁 ../../qemu-cpuid.patch" >&2
