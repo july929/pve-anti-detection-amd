@@ -70,6 +70,12 @@ static struct {
  * default value to 2000MHz as we did before.
  */
 #define DEFAULT_CPU_SPEED 2000
+/*
+ * Strong reports a high maximum speed so Windows keeps the processor in its
+ * dynamic-frequency reporting path.  Leave current_speed at 2000 MHz (the
+ * same default as Strong); the live frequency comes from the CPU.
+ */
+#define DEFAULT_CPU_MAX_SPEED 6500
 
 static struct {
     uint16_t processor_family;
@@ -78,7 +84,7 @@ static struct {
     uint64_t current_speed;
     uint64_t processor_id;
 } type4 = {
-    .max_speed = DEFAULT_CPU_SPEED,
+    .max_speed = DEFAULT_CPU_MAX_SPEED,
     .current_speed = DEFAULT_CPU_SPEED,
     .processor_id = 0,
     .processor_family = 0x01, /* Other */
@@ -1699,7 +1705,7 @@ void smbios_entry_add(QemuOpts *opts, Error **errp)
             /* If the value is 0, it will take the value from the CPU model. */
             type4.processor_id = qemu_opt_get_number(opts, "processor-id", 0);
             type4.max_speed = qemu_opt_get_number(opts, "max-speed",
-                                                  DEFAULT_CPU_SPEED);
+                                                  DEFAULT_CPU_MAX_SPEED);
             type4.current_speed = qemu_opt_get_number(opts, "current-speed",
                                                       DEFAULT_CPU_SPEED);
             if (type4.max_speed > UINT16_MAX ||
